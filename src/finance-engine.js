@@ -103,7 +103,7 @@ export const FIELD_SPECS = Object.freeze({
   rollRefiCosts: { key: "rlc", type: "boolean" },
   parentRepaymentMode: { key: "pm", type: "enum", values: ["amortized", "interest_only"] },
   parentAmortMonths: { key: "pam", type: "enum", values: [180, 240, 360] },
-  parentRate: { key: "pr", type: "number", min: 0, max: 10.0, step: 0.001 },
+  parentRate: { key: "pr", type: "number", min: 0, max: 12.0, step: 0.001 },
   parentAltYield: { key: "pa", type: "number", min: 0, max: 10.0, step: 0.01 },
   cashClosingCosts: { key: "cc", type: "number", min: 0, max: 25000, step: 1 },
   recordFamilyLien: { key: "rl", type: "boolean" },

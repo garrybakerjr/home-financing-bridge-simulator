@@ -178,7 +178,7 @@ function syncControlsFromState(sim) {
   }`;
 
   document.getElementById("num-parentRate").value = state.parentRate;
-  document.getElementById("rng-parentRate").value = Math.min(7, Math.max(0, state.parentRate));
+  document.getElementById("rng-parentRate").value = Math.min(12, Math.max(0, state.parentRate));
   document.getElementById("hint-parentRate").textContent = `${sim.afrInfo.tier} — verify current month at irs.gov.`;
 
   // Quick repayment toggle

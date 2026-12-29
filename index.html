@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Home Financing &amp; Family Bridge Loan Simulator</title>
+  <meta name="description" content="Interactive comparison of holding a bank mortgage, refinancing later, or using temporary family bridge financing until refinance, with a 36-month payout schedule and printable PDF report." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315614B'/%3E%3Cpath d='M7 16L16 8l9 8v9h-6v-6h-6v6H7z' fill='%23FAF9F6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="brand-block">
+        <h1>Home Financing &amp; Family Bridge Simulator</h1>
+        <p class="brand-subtitle">
+          Compare keeping a bank mortgage, refinancing it later, or borrowing temporarily from family until you refinance.
+        </p>
+      </div>
+      <div class="header-actions no-print">
+        <button id="btn-open-drawer" class="btn" type="button" aria-haspopup="dialog" aria-controls="assumptions-drawer">
+          All Assumptions
+        </button>
+        <button id="btn-personalize" class="btn btn-subtle" type="button">
+          Labels
+        </button>
+        <button id="btn-copy-link" class="btn btn-primary" type="button">
+          Copy Shareable Link
+        </button>
+        <button id="btn-print" class="btn btn-emerald" type="button">
+          Print / Save PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Print-Only Header Metadata & Full Assumptions Grid -->
+    <section class="section-card print-only" id="print-assumptions-section" aria-label="Printed Scenario Assumptions">
+      <div class="section-header" style="margin-bottom:8px;">
+        <h2 class="section-title" style="font-size:11.5pt;">Scenario Assumptions Summary</h2>
+        <span id="print-date-stamp" class="num" style="font-size:8.5pt;color:#4c5660;"></span>
+      </div>
+      <div id="print-assumptions-grid" class="print-assumptions-grid"></div>
+    </section>
+
+    <!-- Shared Scenario Banner (visible when opened from a shared URL) -->
+    <div id="shared-banner" class="banner no-print" hidden>
+      <span id="shared-banner-text">Viewing a shared scenario loaded from this link.</span>
+      <div class="banner-actions">
+        <button id="btn-revert-link" class="btn btn-sm" type="button" hidden>Revert to Shared Link</button>
+        <button id="btn-reset-defaults" class="btn btn-sm" type="button">Reset to Defaults</button>
+      </div>
+    </div>
+
+    <!-- Preset & Quick Utility Bar -->
+    <div class="toolbar-strip no-print">
+      <div class="segmented" role="group" aria-label="Bank Loan Baseline Preset">
+        <button id="preset-conventional" type="button" aria-pressed="true">
+          Normalized Conventional ($100k Cash)
+        </button>
+        <button id="preset-fha" type="button" aria-pressed="false">
+          Actual FHA Quote ($309,686)
+        </button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button id="btn-copy-summary" class="btn btn-sm btn-subtle" type="button">
+          Copy Text Summary + Link
+        </button>
+      </div>
+    </div>
+
+    <!-- FHA Preset Context Banner -->
+    <div id="fha-banner" class="banner banner-amber no-print" hidden>
+      <div>
+        <strong>FHA Loan Estimate Mode ($309,686 loan @ 6.99%):</strong>
+        Price, bank rate, and fees are locked to the uploaded quote. Cash above $29,072 stays in Buyer's reserve account.
+        <span id="fha-mip-alert-text"></span>
+      </div>
+      <div class="banner-actions">
+        <button id="btn-toggle-fha-mip" class="btn btn-sm" type="button"></button>
+      </div>
+    </div>
+
+    <!-- Sticky Mobile Section Jump Strip -->
+    <nav class="mobile-jump-nav no-print" aria-label="Jump to section">
+      <a href="#verdict-section">Summary</a>
+      <a href="#snapshot-section">Buyer &amp; Parents</a>
+      <a href="#compare-section">3 Paths</a>
+      <a href="#charts-section">Charts</a>
+      <a href="#optimizer-section">Cash Optimizer</a>
+      <a href="#schedule-section">36-Mo Schedule</a>
+    </nav>
+
+    <!-- Kitchen-Table Quick Levers (3 Friendly Core Controls + 1-Click Downside Stress Test) -->
+    <section class="section-card lever-controls-section no-print" aria-label="Primary Kitchen-Table Controls">
+      <div class="levers-grid">
+        <!-- Lever 1: Planned Refi Month -->
+        <div class="lever-box">
+          <div class="lever-top">
+            <label class="lever-label" for="num-refiMonth">Planned Refi Month</label>
+            <div class="stepper-group">
+              <button class="stepper-btn" type="button" data-step-target="refiMonth" data-step-delta="-1" aria-label="Decrease planned refi month">−</button>
+              <input id="num-refiMonth" class="stepper-input" type="number" min="6" max="36" step="1" value="12" aria-label="Planned refi month" />
+              <button class="stepper-btn" type="button" data-step-target="refiMonth" data-step-delta="1" aria-label="Increase planned refi month">+</button>
+            </div>
+          </div>
+          <input id="rng-refiMonth" class="range-slider" type="range" min="6" max="36" step="1" value="12" aria-label="Planned refi month slider" />
+          <p class="lever-hint" id="hint-refiMonth">Bridge lasts 12 months before refinancing.</p>
+        </div>
+
+        <!-- Lever 2: Expected Refi Rate -->
+        <div class="lever-box">
+          <div class="lever-top">
+            <label class="lever-label" for="num-refiRate">Expected Refi Rate (%)</label>
+            <div class="stepper-group">
+              <button class="stepper-btn" type="button" data-step-target="refiRate" data-step-delta="-0.125" aria-label="Decrease expected refi rate">−</button>
+              <input id="num-refiRate" class="stepper-input" type="number" min="2" max="10" step="0.125" value="5.75" aria-label="Expected refinance interest rate percent" />
+              <button class="stepper-btn" type="button" data-step-target="refiRate" data-step-delta="0.125" aria-label="Increase expected refi rate">+</button>
+            </div>
+          </div>
+          <input id="rng-refiRate" class="range-slider" type="range" min="4" max="7.5" step="0.125" value="5.75" aria-label="Expected refinance rate slider" />
+          <p class="lever-hint" id="hint-refiRate">Starting bank quote: 6.99%.</p>
+        </div>
+
+        <!-- Lever 3: Parents' Bridge Rate -->
+        <div class="lever-box">
+          <div class="lever-top">
+            <label class="lever-label" for="num-parentRate"><span data-label="parents">Parents</span>' Loan Rate (%)</label>
+            <div class="stepper-group">
+              <button class="stepper-btn" type="button" data-step-target="parentRate" data-step-delta="-0.125" aria-label="Decrease parents loan rate">−</button>
+              <input id="num-parentRate" class="stepper-input" type="number" min="0" max="10" step="0.125" value="4.5" aria-label="Parents bridge loan rate percent" />
+              <button class="stepper-btn" type="button" data-step-target="parentRate" data-step-delta="0.125" aria-label="Increase parents loan rate">+</button>
+            </div>
+          </div>
+          <input id="rng-parentRate" class="range-slider" type="range" min="0" max="7" step="0.125" value="4.5" aria-label="Parents bridge loan rate slider" />
+          <p class="lever-hint" id="hint-parentRate">Verify current month's Short-Term Monthly AFR.</p>
+        </div>
+      </div>
+
+      <div class="stress-strip">
+        <div class="stress-meta" id="quick-summary-strip"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="segmented" role="group" aria-label="Parents repayment structure">
+            <button id="quick-pm-amort" type="button" aria-pressed="true">Fixed Amortized</button>
+            <button id="quick-pm-io" type="button" aria-pressed="false">Interest-Only</button>
+          </div>
+          <button id="btn-stress-test" class="btn btn-sm" type="button">
+            Test Downside: 7% Rate &amp; 24 Mo Wait
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <!-- Section A: Neutral Trade-Off Summary -->
+      <section class="section-card verdict-card" id="verdict-section" aria-live="polite">
+        <div class="verdict-kicker">Trade-Off Summary — Best Fit by Priority</div>
+        <h2 id="verdict-headline" class="verdict-headline"></h2>
+        <p id="verdict-summary" class="verdict-summary"></p>
+        <ul id="verdict-bullets" class="verdict-bullets"></ul>
+      </section>
+
+      <!-- Section B: Persistent Two-Sided Deal Snapshot (Kitchen-Table Alignment) -->
+      <section class="section-card" id="snapshot-section" aria-labelledby="snapshot-title">
+        <div class="section-header">
+          <div>
+            <h2 id="snapshot-title" class="section-title">Two-Sided Alignment Snapshot (Path C Bridge Plan)</h2>
+            <p class="section-sub">What <span data-label="buyer">Buyer</span> pays and what <span data-label="parents">Parents</span> put in and receive back—always visible side by side.</p>
+          </div>
+        </div>
+        <div class="snapshot-grid">
+          <div class="snapshot-pane">
+            <h3 class="snapshot-pane-title">What <span data-label="buyer">Buyer</span> Pays</h3>
+            <p class="snapshot-pane-scope" id="snap-buyer-scope"></p>
+            <dl id="snap-buyer-kv" class="kv-list"></dl>
+          </div>
+          <div class="snapshot-pane">
+            <h3 class="snapshot-pane-title">What <span data-label="parents">Parents</span> Put In &amp; Get Back</h3>
+            <p class="snapshot-pane-scope" id="snap-parents-scope"></p>
+            <dl id="snap-parents-kv" class="kv-list"></dl>
+          </div>
+        </div>
+        <div id="snap-family-bar" class="snapshot-family-bar"></div>
+      </section>
+
+      <!-- Section C: Parallel 3-Path Comparison -->
+      <section class="section-card" id="compare-section" aria-labelledby="compare-title">
+        <div class="section-header">
+          <div>
+            <h2 id="compare-title" class="section-title">Parallel 3-Path Financing Comparison</h2>
+            <p class="section-sub" id="compare-subtitle"></p>
+          </div>
+        </div>
+
+        <div class="comparison-controls no-print">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.84rem;font-weight:600;color:var(--ink-secondary);">Horizon:</span>
+            <div class="segmented" role="group" aria-label="Evaluation horizon">
+              <button data-horizon="T" type="button">At Refi (Mo T)</button>
+              <button data-horizon="60" type="button">5 Years</button>
+              <button data-horizon="120" type="button">10 Years</button>
+              <button data-horizon="360" type="button">30 Years</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.84rem;font-weight:600;color:var(--ink-secondary);">Accounting:</span>
+            <div class="segmented" role="group" aria-label="Accounting basis">
+              <button data-basis="tvm" type="button">TVM-Adjusted</button>
+              <button data-basis="nominal" type="button">Nominal Cash</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="horizon-coupling-note" class="banner banner-amber" hidden style="margin-bottom:14px;">
+          Comparing strictly through Month <span id="hc-month">12</span>. Changing Refi Month also changes the time window—pick <strong>5 or 10 Years</strong> for an apples-to-apples timing comparison.
+        </div>
+
+        <div id="paths-grid" class="paths-grid"></div>
+      </section>
+
+      <!-- Section D: Visual Analytics -->
+      <section class="section-card page-break-before" id="charts-section" aria-labelledby="charts-title">
+        <div class="section-header">
+          <div>
+            <h2 id="charts-title" class="section-title">Monthly Payments, Family Return &amp; Refinance Timing</h2>
+            <p class="section-sub">Hover or tap any month on the timelines to inspect exact figures.</p>
+          </div>
+        </div>
+
+        <div style="margin-bottom:24px;">
+          <h3 style="margin:0 0 8px;font-size:1rem;">1. Monthly Out-of-Pocket Payment Timeline (Months 1–36)</h3>
+          <div id="chart-monthly"></div>
+        </div>
+
+        <div class="charts-two-col" style="margin-bottom:24px;">
+          <div>
+            <h3 style="margin:0 0 8px;font-size:1rem;">2. External Dollars Paid to Lenders &amp; Fees</h3>
+            <div id="chart-external-cost"></div>
+          </div>
+          <div>
+            <h3 style="margin:0 0 8px;font-size:1rem;">3. <span data-label="parents">Parents</span>' Interest vs. Safe Alternatives</h3>
+            <div id="chart-parents-return"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-header" style="margin-bottom:8px;">
+            <div>
+              <h3 style="margin:0;font-size:1rem;">4. Refinance Timing Sensitivity (Months 6–36)</h3>
+              <p class="section-sub" id="timing-subtitle"></p>
+            </div>
+            <div class="segmented no-print" role="group" aria-label="Timing chart metric">
+              <button id="timing-metric-family" type="button" aria-pressed="true">Combined Family</button>
+              <button id="timing-metric-buyer" type="button" aria-pressed="false"><span data-label="buyer">Buyer</span> Only</button>
+            </div>
+          </div>
+          <div id="chart-refi-timing"></div>
+          <div id="breakeven-strip" class="breakeven-strip"></div>
+        </div>
+      </section>
+
+      <!-- Section E: Cash Allocation Optimizer -->
+      <section class="section-card" id="optimizer-section" aria-labelledby="optimizer-title">
+        <div class="section-header">
+          <div>
+            <h2 id="optimizer-title" class="section-title">Cash Allocation Optimizer: Down Payment vs. Rate Buydown</h2>
+            <p class="section-sub">Simulate where an extra (or reallocated) slice of cash works hardest—especially if refinancing within 6–36 months.</p>
+          </div>
+        </div>
+
+        <div class="opt-controls-bar no-print" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--bg-subtle);padding:12px 14px;border-radius:6px;border:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:1;min-width:250px;">
+            <label for="rng-optSlice" style="font-weight:600;font-size:0.88rem;">Cash Slice:</label>
+            <input id="rng-optSlice" class="range-slider" style="max-width:220px;" type="range" min="2000" max="15000" step="500" value="5000" />
+            <span id="val-optSlice" class="num" style="font-weight:700;">$5,000</span>
+          </div>
+          <div class="segmented" role="group" aria-label="Cash slice source">
+            <button id="opt-src-extra" type="button" aria-pressed="true">Extra cash on top of budget</button>
+            <button id="opt-src-reallocate" type="button" aria-pressed="false">Reallocate within budget</button>
+          </div>
+        </div>
+
+        <div id="optimizer-alerts" style="margin-top:10px;"></div>
+        <div id="optimizer-grid" class="optimizer-grid"></div>
+        <div style="margin-top:14px;">
+          <p class="chart-caption" style="margin-bottom:6px;"><strong>Points vs. Bigger Down Payment Break-Even Curve:</strong> Above $0 = discount points ahead; below $0 = bigger down payment ahead.</p>
+          <div id="chart-optimizer"></div>
+        </div>
+      </section>
+
+      <!-- Section F: 36-Month Payout Deliverable Table -->
+      <section class="section-card" id="schedule-section" aria-labelledby="schedule-title">
+        <div class="section-header">
+          <div>
+            <h2 id="schedule-title" class="section-title">36-Month Payout &amp; Refinance Payoff Schedule</h2>
+            <p class="section-sub" id="schedule-subtitle">Exact monthly payments and refinance payoff milestone so everyone is aligned from Day 1.</p>
+          </div>
+          <div class="table-controls-bar no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div class="segmented" role="group" aria-label="Select path for 36-month schedule">
+              <button data-sched-path="C" type="button">Path C: Bridge</button>
+              <button data-sched-path="B" type="button">Path B: Bank + Refi</button>
+              <button data-sched-path="A" type="button">Path A: Bank Hold</button>
+            </div>
+            <button id="btn-download-csv" class="btn btn-sm btn-subtle" type="button">Download CSV</button>
+          </div>
+        </div>
+
+        <div id="schedule-summary-strip" class="summary-strip"></div>
+
+        <div class="table-scroll-wrap">
+          <table class="payout-table" aria-describedby="schedule-footnote">
+            <thead>
+              <tr>
+                <th>Mo</th>
+                <th>Monthly Pmt</th>
+                <th>Interest</th>
+                <th>Principal</th>
+                <th>MI / PMI</th>
+                <th>Ending Bal.</th>
+                <th>Phase Cum. Int.</th>
+              </tr>
+            </thead>
+            <tbody id="payout-tbody"></tbody>
+          </table>
+        </div>
+
+        <button id="btn-mobile-expand-table" class="btn btn-sm mobile-table-toggle no-print" type="button">
+          Expand All 36 Months
+        </button>
+
+        <p id="schedule-footnote" class="disclaimer-note">
+          Ending balance reflects the scheduled principal payoff at month-end after that month's regular payment. Actual title-company closing statements add daily per-diem accrued interest (<span class="num">Balance × Rate ÷ 365 × Days</span>) between the last payment date and wire settlement. Property taxes, homeowners insurance, and HOA dues are excluded because they are identical across financing paths.
+        </p>
+      </section>
+
+      <!-- Section G: Always-Visible Before Signing Checklist -->
+      <section class="section-card" id="checklist-section" aria-labelledby="checklist-title">
+        <div class="section-header">
+          <div>
+            <h2 id="checklist-title" class="section-title">Before Signing: 3 Essential Execution Guardrails</h2>
+            <p class="section-sub">Key practical, underwriting, and tax items to align on before moving funds.</p>
+          </div>
+        </div>
+        <div class="checklist-grid">
+          <div class="checklist-item">
+            <h3>1. Record a Formal Family Lien</h3>
+            <p>
+              To refinance out of a family bridge at Month 6–11 (or avoid a ~0.25%–0.50% cash-out rate surcharge and 12-month cash-out seasoning wait), have a real estate attorney draft a Promissory Note &amp; Deed of Trust/Mortgage, record it in county land records at closing, and secure a lender's title policy. Keep a clean wire &amp; canceled-check trail.
+            </p>
+          </div>
+          <div class="checklist-item">
+            <h3>2. Verify Current Month's IRS AFR &amp; Taxes</h3>
+            <p id="checklist-afr-text"></p>
+          </div>
+          <div class="checklist-item">
+            <h3>3. Plan for Downside &amp; Estate Clarity</h3>
+            <p>
+              Agree in writing on what happens if market rates remain near 7% past Month 12, if the refinance appraisal comes in below purchase price, or if <span data-label="parents">Parents</span> need liquidity or estate clarity among siblings. Run the <em>Downside Stress Test</em> above together before committing.
+            </p>
+          </div>
+        </div>
+        <p class="disclaimer-note">
+          <strong>Disclaimer:</strong> This interactive calculator is for educational modeling and family planning only. It does not constitute financial, mortgage underwriting, tax, or legal advice. Confirm exact terms with a licensed loan officer, CPA, and real estate attorney.
+        </p>
+      </section>
+    </main>
+
+    <!-- Print-Only Footer -->
+    <footer class="print-only print-footer">
+      <div><strong>Shareable Scenario Link:</strong> <span id="print-share-url"></span></div>
+      <div>Educational simulation only — not financial, tax, or legal advice. Property taxes, homeowners insurance, and HOA excluded as constant across paths.</div>
+    </footer>
+  </div>
+
+  <!-- Slide-Over Full Assumptions Workbench Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="assumptions-drawer" class="assumptions-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <div class="drawer-header">
+      <h2 id="drawer-title">All Simulation Assumptions</h2>
+      <button id="btn-close-drawer" class="btn btn-sm" type="button" aria-label="Close assumptions panel">Close</button>
+    </div>
+    <div class="drawer-body">
+      <!-- Group 1: Deal Basics -->
+      <div class="drawer-group">
+        <h3>1. Deal Basics</h3>
+        <div class="field-row">
+          <label for="inp-purchasePrice">Purchase Price ($)</label>
+          <input id="inp-purchasePrice" class="field-input" type="number" min="50000" max="2000000" step="500" />
+          <span class="field-note" id="note-purchasePrice"></span>
+        </div>
+        <div class="field-row">
+          <label for="inp-buyerCashBudget"><span data-label="buyer">Buyer</span> Total Day-0 Cash Budget ($)</label>
+          <input id="inp-buyerCashBudget" class="field-input" type="number" min="0" max="2000000" step="1000" />
+          <span class="field-note" id="note-buyerCashBudget"></span>
+        </div>
+        <div class="field-row">
+          <label>Auto-Calculated <span data-label="parents">Parents</span> Bridge Principal</label>
+          <div id="readout-parentPrincipal" class="num" style="font-size:1.05rem;font-weight:700;color:var(--emerald);padding:6px 0;"></div>
+        </div>
+      </div>
+
+      <!-- Group 2: Bank Loan & Refinance -->
+      <div class="drawer-group">
+        <h3>2. Bank Loan &amp; Refinance Terms</h3>
+        <div class="field-row">
+          <label for="inp-bankRate">Starting Bank Rate (%)</label>
+          <input id="inp-bankRate" class="field-input" type="number" min="1" max="12" step="0.01" />
+        </div>
+        <div class="field-row">
+          <label for="inp-bankClosingCosts">Initial Bank Financing Fees ($)</label>
+          <input id="inp-bankClosingCosts" class="field-input" type="number" min="0" max="50000" step="100" />
+          <span class="field-note">Non-refundable loan/title fees only (excludes refundable tax/ins escrow).</span>
+        </div>
+        <div class="field-row" id="row-bankPoints">
+          <label for="inp-bankPoints">Discount Points on Bank Loan (% of loan)</label>
+          <input id="inp-bankPoints" class="field-input" type="number" min="0" max="4" step="0.25" />
+          <span class="field-note">Each 1.0 point lowers starting bank rate by rate-drop below (QM cap 3%).</span>
+        </div>
+        <div class="field-row" id="row-pointsDrop">
+          <label for="inp-pointsRateDropPerPoint">Rate Drop per 1.0 Discount Point (%)</label>
+          <input id="inp-pointsRateDropPerPoint" class="field-input" type="number" min="0.05" max="0.75" step="0.025" />
+        </div>
+        <div class="field-row">
+          <label for="sel-refiTermMode">Refinanced Loan Term</label>
+          <select id="sel-refiTermMode" class="field-select">
+            <option value="360">30 Years (Standard reset)</option>
+            <option value="match_remaining">Keep same payoff date (Match remaining term)</option>
+            <option value="240">20 Years</option>
+            <option value="180">15 Years</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="inp-refiClosingCosts">Refinance Closing Costs ($)</label>
+          <input id="inp-refiClosingCosts" class="field-input" type="number" min="0" max="25000" step="100" />
+        </div>
+        <label class="toggle-row">
+          <input id="chk-rollRefiCosts" type="checkbox" />
+          <span><strong>Roll refi closing costs into new loan</strong><br /><span class="field-note" id="note-rollRefiCosts"></span></span>
+        </label>
+        <div class="field-row">
+          <label for="inp-pmiAnnualRate">Conventional PMI Rate (% annual, if LTV &gt; 80%)</label>
+          <input id="inp-pmiAnnualRate" class="field-input" type="number" min="0" max="2.5" step="0.05" />
+        </div>
+        <div id="fha-drawer-controls" hidden>
+          <label class="toggle-row">
+            <input id="chk-fhaAutoPaydown80" type="checkbox" />
+            <span><strong>Auto-apply spare cash at refi to reach 80% LTV</strong><br /><span class="field-note">Uses leftover FHA cash reserve at Month T to eliminate post-refi PMI.</span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Group 3: Parents' Bridge Terms -->
+      <div class="drawer-group" id="parents-drawer-group">
+        <h3>3. <span data-label="parents">Parents</span>' Bridge Terms</h3>
+        <div class="field-row">
+          <label for="sel-parentRepaymentMode">Bridge Repayment Structure</label>
+          <select id="sel-parentRepaymentMode" class="field-select">
+            <option value="amortized">Fixed Monthly Amortized (balloon at refi)</option>
+            <option value="interest_only">Interest-Only Monthly (full principal at refi)</option>
+          </select>
+        </div>
+        <div class="field-row" id="row-parentAmortMonths">
+          <label for="sel-parentAmortMonths">Amortization Schedule Basis</label>
+          <select id="sel-parentAmortMonths" class="field-select">
+            <option value="360">30-Year Schedule (lowest payment)</option>
+            <option value="240">20-Year Schedule</option>
+            <option value="180">15-Year Schedule</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="inp-parentAltYield"><span data-label="parents">Parents</span>' Alternative Return (%)</label>
+          <input id="inp-parentAltYield" class="field-input" type="number" min="0" max="10" step="0.1" />
+          <div class="chip-row">
+            <button class="chip-btn" type="button" data-parent-alt="0.5">0.5% Current Acct</button>
+            <button class="chip-btn" type="button" data-parent-alt="4.0">4.0% HYSA / T-Bill</button>
+            <button class="chip-btn" type="button" data-parent-alt="5.0">5.0% CD</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <label for="inp-cashClosingCosts">Cash Purchase Closing Costs ($)</label>
+          <input id="inp-cashClosingCosts" class="field-input" type="number" min="0" max="25000" step="100" />
+        </div>
+        <label class="toggle-row">
+          <input id="chk-recordFamilyLien" type="checkbox" />
+          <span><strong>Record formal family mortgage / Deed of Trust</strong><br /><span class="field-note">Qualifies Month-T refi as Rate-and-Term (avoids 12-mo cash-out seasoning &amp; rate surcharge).</span></span>
+        </label>
+        <div class="field-row" id="row-lienFee">
+          <label for="inp-lienFee">Attorney, Recording &amp; Lender Title Policy Fee ($)</label>
+          <input id="inp-lienFee" class="field-input" type="number" min="0" max="10000" step="100" />
+        </div>
+        <div class="field-row" id="row-cashOutSpread">
+          <label for="inp-cashOutRefiSpread">Unrecorded Cash-Out Refi Rate Spread (%)</label>
+          <input id="inp-cashOutRefiSpread" class="field-input" type="number" min="0" max="2" step="0.125" />
+        </div>
+      </div>
+
+      <!-- Group 4: Opportunity Cost & Optional Taxes -->
+      <div class="drawer-group">
+        <h3>4. Opportunity Cost &amp; Taxes</h3>
+        <div class="field-row">
+          <label for="inp-buyerCashYield"><span data-label="buyer">Buyer</span> Opportunity / Reserve Yield (%)</label>
+          <input id="inp-buyerCashYield" class="field-input" type="number" min="0" max="10" step="0.25" />
+          <span class="field-note">Applied symmetrically to Day-0 reserves and monthly payment savings in TVM mode.</span>
+        </div>
+        <label class="toggle-row">
+          <input id="chk-includeTaxes" type="checkbox" />
+          <span><strong>Include Income Taxes (Advanced)</strong><br /><span class="field-note">Models ordinary-income tax on Parents' interest and optional Buyer mortgage-interest deduction.</span></span>
+        </label>
+        <div id="tax-subfields" hidden>
+          <div class="field-row">
+            <label for="inp-parentMarginalTaxRate"><span data-label="parents">Parents</span> Marginal Tax Rate (Fed + State %)</label>
+            <input id="inp-parentMarginalTaxRate" class="field-input" type="number" min="0" max="50" step="1" />
+          </div>
+          <div class="field-row">
+            <label for="inp-buyerMarginalTaxRate"><span data-label="buyer">Buyer</span> Marginal Tax Rate (%)</label>
+            <input id="inp-buyerMarginalTaxRate" class="field-input" type="number" min="0" max="50" step="1" />
+          </div>
+          <label class="toggle-row">
+            <input id="chk-buyerItemizes" type="checkbox" />
+            <span><strong><span data-label="buyer">Buyer</span> itemizes mortgage interest</strong><br /><span class="field-note">Applies only to recorded liens (0% on unrecorded family loans).</span></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Device-Only Personalize Labels Modal -->
+  <div id="labels-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="labels-modal-title">
+      <h3 id="labels-modal-title">Personalize Display Labels (This Device Only)</h3>
+      <p style="margin:0 0 14px;font-size:0.88rem;color:var(--ink-secondary);">
+        Saved only in this browser's local storage. Names are <strong>never</strong> included in shared URLs or sent anywhere.
+      </p>
+      <div class="field-row">
+        <label for="inp-label-buyer">Buyer Label</label>
+        <input id="inp-label-buyer" class="field-input" type="text" maxlength="24" placeholder="Buyer" />
+      </div>
+      <div class="field-row">
+        <label for="inp-label-parents">Parents Label</label>
+        <input id="inp-label-parents" class="field-input" type="text" maxlength="24" placeholder="Parents" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button id="btn-labels-reset" class="btn btn-sm btn-subtle" type="button">Reset</button>
+        <button id="btn-labels-close" class="btn btn-sm" type="button">Cancel</button>
+        <button id="btn-labels-save" class="btn btn-sm btn-primary" type="button">Save Locally</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clipboard Fallback Modal -->
+  <div id="share-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+      <h3 id="share-modal-title">Copy Shareable Link</h3>
+      <p style="margin:0 0 10px;font-size:0.88rem;color:var(--ink-secondary);">
+        Select and copy the link below—it preserves all current simulation settings.
+      </p>
+      <textarea id="share-fallback-text" class="field-input" rows="4" readonly style="width:100%;font-size:0.82rem;"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button id="btn-share-close" class="btn btn-sm btn-primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-msg"></span>
+    <button id="toast-action" type="button" hidden></button>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

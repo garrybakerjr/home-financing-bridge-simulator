@@ -64,6 +64,10 @@
         </button>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="segmented" role="group" aria-label="View density">
+          <button id="view-brief" type="button" aria-pressed="false">Simple Brief</button>
+          <button id="view-full" type="button" aria-pressed="true">Full Analysis</button>
+        </div>
         <button id="btn-copy-summary" class="btn btn-sm btn-subtle" type="button">
           Copy Text Summary + Link
         </button>
@@ -218,6 +222,12 @@
 
         <div id="paths-grid" class="paths-grid"></div>
       </section>
+
+      <!-- Simple Brief Expand Prompt (visible only in Simple Brief mode) -->
+      <div id="brief-expand-banner" class="banner no-print" hidden>
+        <span>Charts and the Cash Allocation Optimizer are hidden in <strong>Simple Brief</strong> view for easier phone reading.</span>
+        <button id="btn-expand-full-view" class="btn btn-sm btn-primary" type="button">Show Charts &amp; Optimizer</button>
+      </div>
 
       <!-- Section D: Visual Analytics -->
       <section class="section-card page-break-before" id="charts-section" aria-labelledby="charts-title">

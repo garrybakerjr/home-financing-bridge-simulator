@@ -1193,12 +1193,44 @@ summary:focus-visible {
   }
 }
 
+/* Simple Brief View Mode (Auto-enabled on phones for uncluttered reading) */
+body.view-brief #charts-section,
+body.view-brief #optimizer-section,
+body.view-brief .mobile-jump-nav a[href="#charts-section"],
+body.view-brief .mobile-jump-nav a[href="#optimizer-section"] {
+  display: none;
+}
+
+body.view-brief .lever-hint,
+body.view-brief #btn-personalize {
+  display: none;
+}
+
 @media (max-width: 720px) {
+  .brand-block h1 {
+    font-size: 1.42rem;
+  }
+  .brand-subtitle {
+    font-size: 0.9rem;
+  }
+  .header-actions {
+    width: 100%;
+  }
+  .header-actions .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 0.84rem;
+  }
   .app-shell {
-    padding: 14px 14px 48px;
+    padding: 12px 12px 44px;
   }
   .section-card {
-    padding: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .lever-box {
+    padding: 10px 12px;
   }
   .mobile-jump-nav {
     display: flex;
@@ -1271,6 +1303,11 @@ summary:focus-visible {
   .opt-controls-bar,
   .table-controls-bar {
     display: none !important;
+  }
+
+  body.view-brief #charts-section,
+  body.view-brief #optimizer-section {
+    display: block !important;
   }
 
   .print-only {

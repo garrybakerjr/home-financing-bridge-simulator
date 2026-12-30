@@ -77,6 +77,7 @@ let stressRestoreSnapshot = null;
 let undoSnapshot = null;
 let timingMetricMode = "family"; // "family" | "buyer"
 let mobileTableExpanded = false;
+let viewMode = window.innerWidth < 768 ? "brief" : "full"; // Clean phone brief by default on mobile
 let labels = loadLabels();
 
 const syncUrl = createDebouncedUrlSync(350);
@@ -163,6 +164,14 @@ function syncControlsFromState(sim) {
   // Preset buttons
   document.getElementById("preset-conventional").setAttribute("aria-pressed", String(!isFha));
   document.getElementById("preset-fha").setAttribute("aria-pressed", String(isFha));
+
+  // Simple Brief vs Full Analysis view mode
+  const isBrief = viewMode === "brief";
+  document.body.classList.toggle("view-brief", isBrief);
+  document.getElementById("view-brief")?.setAttribute("aria-pressed", String(isBrief));
+  document.getElementById("view-full")?.setAttribute("aria-pressed", String(!isBrief));
+  const briefBanner = document.getElementById("brief-expand-banner");
+  if (briefBanner) briefBanner.hidden = !isBrief;
 
   // Quick Levers
   document.getElementById("num-refiMonth").value = state.refiMonth;
@@ -808,6 +817,21 @@ function wireEvents() {
     updateState({
       fhaMipMode: state.fhaMipMode === "statutory_hud" ? "le_printed" : "statutory_hud",
     });
+  });
+
+  // Simple Brief vs Full Analysis View Mode
+  document.getElementById("view-brief")?.addEventListener("click", () => {
+    viewMode = "brief";
+    renderAll();
+  });
+  document.getElementById("view-full")?.addEventListener("click", () => {
+    viewMode = "full";
+    renderAll();
+  });
+  document.getElementById("btn-expand-full-view")?.addEventListener("click", () => {
+    viewMode = "full";
+    renderAll();
+    document.getElementById("charts-section").scrollIntoView({ behavior: "smooth" });
   });
 
   // Quick Levers (Sliders + Numeric Inputs + Steppers)
